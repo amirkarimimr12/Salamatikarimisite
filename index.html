@@ -124,7 +124,7 @@
         <h1>در مسیر سلامت باروری،<br><span>آگاهانه قدم بردارید.</span></h1>
         <p class="lead">مطالب آموزشی و راهنمایی‌های عمومی درباره سلامت باروری زنان و مردان، هورمون‌ها، تغذیه و روش‌های کمک‌باروری؛ برای اینکه پرسش‌هایتان را بهتر بشناسید و مسیر بررسی را آگاهانه‌تر دنبال کنید.</p>
         <div class="actions">
-          <a class="btn" href="#contact">ثبت درخواست مشاوره</a>
+          <a class="btn" href="#requestForm">ثبت درخواست مشاوره</a>
           <a class="btn light" href="#articles">مطالعه مطالب آموزشی</a>
         </div>
       </div>
@@ -192,7 +192,7 @@
         <h2 style="margin:0">پرسشی درباره سلامت باروری دارید؟</h2>
         <p>موضوع موردنظرتان را برای ما بنویسید تا راه ارتباط مناسب را دنبال کنید.</p>
       </div>
-      <a class="btn" href="#contact">ثبت درخواست مشاوره</a>
+      <a class="btn" href="#requestForm">ثبت درخواست مشاوره</a>
     </div>
   </section>
 
@@ -207,8 +207,8 @@
         <article class="contact-item">
           <div class="icon">📝</div>
           <h3>ثبت درخواست مشاوره</h3>
-          <p>فرم درخواست را تکمیل کنید تا اطلاعات شما در سامانه ثبت شود.</p>
-          <a class="btn" href="#contact">رفتن به فرم درخواست</a>
+          <p>فرم را تکمیل کنید تا پیام آماده‌ای در واتساپ برای بررسی و ارسال دستی شما باز شود.</p>
+          <a class="btn" href="#requestForm">رفتن به فرم درخواست</a>
         </article>
         <article class="contact-item">
           <div class="icon">📞</div>
@@ -221,12 +221,12 @@
           <div class="icon">📣</div>
           <h3>کانال ایتا</h3>
           <p>مطالب آموزشی سلامتی کریمی را دنبال کنید.</p>
-          <a class="btn" href="https://eitaa.com/SalamatiiKarimii" target="_blank" rel="noopener noreferrer">ورود به کانال ایتا</a>
+          <a class="btn" href="https://eitaa.com/SalamatiKarimii" target="_blank" rel="noopener noreferrer">ورود به کانال ایتا</a>
         </article>
       </div>
 
       <div style="max-width:760px;margin:28px auto 0">
-        <form id="leadForm">
+        <form id="requestForm">
           <div>
             <label for="name">نام و نام خانوادگی</label>
             <input id="name" name="name" type="text" autocomplete="name" required placeholder="نام شما">
@@ -248,12 +248,14 @@
             </select>
           </div>
           <div class="full">
-            <label for="message">توضیحات (اختیاری)</label>
-            <textarea id="message" name="message" placeholder="موضوع یا پرسش خود را بنویسید"></textarea>
+            <label style="display:flex;align-items:flex-start;gap:9px;font-weight:400">
+              <input id="consent" name="consent" type="checkbox" required style="width:auto;margin-top:7px">
+              <span>موافقت می‌کنم نام، شماره تماس و موضوع درخواستم برای آماده‌سازی پیام واتساپ استفاده شود. می‌دانم پیام فقط پس از بررسی و ارسال دستی من فرستاده می‌شود.</span>
+            </label>
           </div>
           <div class="full">
-            <button class="btn" type="submit">ارسال درخواست در واتساپ</button>
-            <p class="hint">با زدن این دکمه، پیام شما در واتساپ آماده ارسال می‌شود؛ اطلاعات به‌صورت خودکار در سایت ذخیره نمی‌شود.</p>
+            <button class="btn" type="submit">آماده‌سازی پیام در واتساپ</button>
+            <p class="hint">لطفاً اطلاعات پزشکی، نتایج آزمایش یا جزئیات حساس سلامت را در این فرم وارد نکنید. هیچ پیامی بدون اقدام و تأیید شما ارسال نمی‌شود و اطلاعات در این وب‌سایت ذخیره نخواهد شد.</p>
           </div>
         </form>
       </div>
@@ -274,21 +276,53 @@
 <script>
   document.getElementById('year').textContent = new Date().getFullYear();
 
-  const leadForm = document.getElementById('leadForm');
+  const requestForm = document.getElementById('requestForm');
 
-  if (leadForm) {
-    leadForm.addEventListener('submit', function(e) {
+  if (requestForm) {
+    requestForm.addEventListener('submit', function(e) {
       e.preventDefault();
 
       const d = new FormData(this);
+      const normalizeDigits = value => value
+        .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+        .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
 
-      const msg = `سلام، از طریق وب‌سایت سلامتی کریمی پیام می‌دهم.\nنام: ${d.get('name')}\nشماره تماس: ${d.get('phone')}\nموضوع: ${d.get('topic')}\nتوضیحات: ${d.get('message') || 'ندارد'}`;
+      const name = String(d.get('name') || '').trim();
+      const phone = normalizeDigits(String(d.get('phone') || '').trim()).replace(/[\s-]/g, '');
+      const topic = String(d.get('topic') || '').trim();
+      const consent = d.get('consent') === 'on';
+      const iranMobile = /^(?:09\d{9}|\+989\d{9}|00989\d{9})$/;
 
+      if (name.length < 2) {
+        document.getElementById('name').focus();
+        alert('لطفاً نام و نام خانوادگی را کامل وارد کنید.');
+        return;
+      }
+      if (!iranMobile.test(phone)) {
+        document.getElementById('phone').focus();
+        alert('لطفاً شماره همراه معتبر ایران را وارد کنید؛ مانند ۰۹۱۲۱۲۳۴۵۶۷.');
+        return;
+      }
+      if (!topic) {
+        document.getElementById('topic').focus();
+        alert('لطفاً موضوع درخواست را انتخاب کنید.');
+        return;
+      }
+      if (!consent) {
+        document.getElementById('consent').focus();
+        alert('برای ادامه، لطفاً رضایت خود را تأیید کنید.');
+        return;
+      }
+
+      const msg = 'سلام، از طریق وب‌سایت سلامتی کریمی پیام می‌دهم.' +
+        '\nنام: ' + name +
+        '\nشماره تماس: ' + phone +
+        '\nموضوع درخواست: ' + topic;
       const url = 'https://wa.me/989034686358?text=' + encodeURIComponent(msg);
-
-      window.open(url, '_blank', 'noopener,noreferrer');
+      window.location.assign(url);
     });
   }
+
 </script>
 </body>
   </html>
