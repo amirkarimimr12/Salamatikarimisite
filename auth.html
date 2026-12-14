@@ -164,7 +164,12 @@
         status.textContent = 'ورود امن موفق بود؛ در حال انتقال...';
         goToAdmin();
       } catch (error) {
-        status.textContent = 'ورود با کلید امنیتی انجام نشد. ابتدا کلید را ثبت کن یا تنظیمات Passkey را بررسی کن.';
+        console.error('Passkey sign-in failed:', error);
+        if (error?.name === 'NotAllowedError') {
+          status.textContent = 'درخواست ورود با کلید امنیتی لغو شد یا زمان آن تمام شد. اگر هنوز کلیدی ثبت نکرده‌ای، ابتدا با رمز وارد شو و کلید را ثبت کن؛ در غیر این صورت Chrome را باز کن و دوباره تلاش کن.';
+        } else {
+          status.textContent = 'ورود با کلید امنیتی انجام نشد: ' + (error?.message || error?.code || 'لطفاً ابتدا کلید را ثبت و تنظیمات Passkey را بررسی کن.');
+        }
       } finally {
         passkeyLoginButton.disabled = false;
       }
@@ -180,8 +185,16 @@
         setTimeout(goToAdmin, 900);
       } catch (error) {
         console.error('Passkey registration failed:', error);
-        const detail = error?.message || error?.code || String(error);
-        status.textContent = 'ثبت کلید امنیتی ناموفق بود: ' + detail;
+        const errorName = error?.name || '';
+        const errorCode = error?.code || '';
+        if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) {
+          status.textContent = 'این مرورگر از ثبت کلید امنیتی پشتیبانی نمی‌کند یا صفحه امن نیست. لینک را در Google Chrome به‌روز و با آدرس https://salamatikarimi.ir باز کن.';
+        } else if (errorName === 'NotAllowedError' || /timed out|not allowed/i.test(error?.message || '')) {
+          status.textContent = 'مرورگر یا گوشی درخواست ثبت را نپذیرفت یا زمان آن تمام شد. صفحه را در Google Chrome اصلی باز کن؛ قفل صفحه و اثر انگشت گوشی را فعال کن؛ هنگام نمایش پنجره امنیتی آن را لغو نکن و ثبت را همان لحظه تأیید کن. اگر پنجره اصلاً باز نمی‌شود، احتمالاً مرورگر فعلی از Passkey پشتیبانی کامل نمی‌کند.';
+        } else {
+          const detail = error?.message || errorCode || String(error);
+          status.textContent = 'ثبت کلید امنیتی ناموفق بود (' + (errorName || 'خطای نامشخص') + '): ' + detail;
+        }
         passkeyRegisterButton.disabled = false;
       }
     });
