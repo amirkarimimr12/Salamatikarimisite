@@ -198,8 +198,15 @@ async function init() {
     toolbar.hidden = false;
     await loadRequests();
   } catch (error) {
-    console.error(error);
-    showStatus('بررسی دسترسی انجام نشد. لطفاً دوباره وارد شوید.', true);
+    console.error('Admin access check failed:', error);
+    const message = String(error?.message || error || '');
+    // Recover from an expired/revoked refresh token without weakening admin checks.
+    if (/refresh_token_not_found|invalid refresh token|refresh token not found/i.test(message)) {
+      try { await supabase.auth.signOut({ scope: 'local' }); } catch (_) {}
+      location.replace('./auth.html?next=admin.html&reason=session_expired');
+      return;
+    }
+    showStatus('بررسی دسترسی انجام نشد: ' + (message || 'لطفاً دوباره وارد شوید.'), true);
   }
 }
 
