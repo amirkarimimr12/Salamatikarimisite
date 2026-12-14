@@ -10,7 +10,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
 :root{color-scheme:light;--navy:#123b52;--teal:#168b86;--muted:#60747c;--line:#e1ebe8}
 *{box-sizing:border-box}
-body{margin:0;padding:20px;background:linear-gradient(145deg,#f3f8f6,#eaf3f1);color:#19313d;font-family:Vazirmatn,Tahoma,sans-serif}
+html:not(.admin-authorized) body{visibility:hidden}html.admin-authorized body{visibility:visible}body{margin:0;padding:20px;background:linear-gradient(145deg,#f3f8f6,#eaf3f1);color:#19313d;font-family:Vazirmatn,Tahoma,sans-serif}
 main{max-width:980px;margin:24px auto}
 header,.toolbar,.request-card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px #123b5209}
 header{padding:24px;margin-bottom:16px}
@@ -180,8 +180,7 @@ async function init() {
       .maybeSingle();
     if (adminError) throw adminError;
     if (!admin) {
-      showStatus('این حساب دسترسی مدیریت ندارد. با حساب مدیر وارد شوید.', true);
-      logoutButton.hidden = false;
+      location.replace('./index.html');
       return;
     }
 
@@ -193,6 +192,7 @@ async function init() {
       return;
     }
 
+    document.documentElement.classList.add('admin-authorized');
     refreshButton.hidden = false;
     logoutButton.hidden = false;
     toolbar.hidden = false;
