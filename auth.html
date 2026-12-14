@@ -125,6 +125,14 @@
     const status = document.getElementById('status');
     const signupButton = document.getElementById('signup');
 
+    const callbackError = new URLSearchParams(location.hash.slice(1));
+    if (callbackError.get('error_code') === 'otp_expired') {
+      status.textContent = 'لینک تأیید قبلی منقضی شده است. ایمیل را وارد کنید و دوباره روی ساخت حساب کاربری بزنید تا لینک تازه ارسال شود.';
+      history.replaceState(null, '', location.pathname + location.search);
+    } else if (callbackError.get('error')) {
+      status.textContent = 'تأیید ایمیل انجام نشد. لطفاً لینک تازه درخواست کنید.';
+    }
+
     signupButton.addEventListener('click', async () => {
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
@@ -148,7 +156,7 @@
               full_name: name,
               phone: phone
             },
-            emailRedirectTo: location.href
+            emailRedirectTo: 'https://salamatikarimi.ir/auth.html'
           }
         });
 
