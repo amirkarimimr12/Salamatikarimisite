@@ -109,6 +109,9 @@
 
         <button type="button" id="resend" class="secondary">ارسال دوباره لینک تأیید</button>
 
+        <button type="button" id="passkey-login" class="secondary">ورود امن با اثر انگشت / تشخیص چهره</button>
+        <button type="button" id="passkey-register" hidden>ثبت کلید امنیتی این گوشی</button>
+
         <button type="submit" class="secondary">
           ورود به حساب
         </button>
@@ -127,6 +130,59 @@
     const status = document.getElementById('status');
     const signupButton = document.getElementById('signup');
     const resendButton = document.getElementById('resend');
+    const passkeyLoginButton = document.getElementById('passkey-login');
+    const passkeyRegisterButton = document.getElementById('passkey-register');
+
+    function goToAdmin() {
+      const requestedNext = new URLSearchParams(location.search).get('next');
+      location.replace(requestedNext === 'admin.html' ? './admin.html' : './index.html');
+    }
+
+    async function showPasskeySetupIfNeeded() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: passkeys, error } = await supabase.auth.passkey.list();
+      if (error) {
+        status.textContent = 'وضعیت کلید امنیتی قابل بررسی نیست؛ تنظیم Passkey در سرویس احراز هویت باید فعال شود.';
+        return;
+      }
+      if (!passkeys || passkeys.length === 0) {
+        passkeyRegisterButton.hidden = false;
+        status.textContent = 'برای نخستین بار، کلید امنیتی این گوشی را ثبت کن. اثر انگشت یا تشخیص چهره توسط خود گوشی بررسی می‌شود.';
+      } else {
+        status.textContent = 'برای ورود به پنل، از دکمه ورود امن با Passkey استفاده کن.';
+        await supabase.auth.signOut();
+      }
+    }
+
+    passkeyLoginButton.addEventListener('click', async () => {
+      passkeyLoginButton.disabled = true;
+      status.textContent = 'در انتظار تأیید هویت توسط گوشی...';
+      try {
+        const { error } = await supabase.auth.signInWithPasskey();
+        if (error) throw error;
+        status.textContent = 'ورود امن موفق بود؛ در حال انتقال...';
+        goToAdmin();
+      } catch (error) {
+        status.textContent = 'ورود با کلید امنیتی انجام نشد. ابتدا کلید را ثبت کن یا تنظیمات Passkey را بررسی کن.';
+      } finally {
+        passkeyLoginButton.disabled = false;
+      }
+    });
+
+    passkeyRegisterButton.addEventListener('click', async () => {
+      passkeyRegisterButton.disabled = true;
+      status.textContent = 'گوشی را برای ثبت اثر انگشت، چهره یا PIN آماده کن...';
+      try {
+        const { data, error } = await supabase.auth.registerPasskey();
+        if (error) throw error;
+        status.textContent = 'کلید امنیتی این دستگاه با موفقیت ثبت شد. انتقال به پنل مدیریت...';
+        setTimeout(goToAdmin, 900);
+      } catch (error) {
+        status.textContent = 'ثبت انجام نشد. مطمئن شو با حساب تأییدشده وارد شده‌ای و Passkey در Supabase فعال است.';
+        passkeyRegisterButton.disabled = false;
+      }
+    });
 
     const callbackError = new URLSearchParams(location.hash.slice(1));
     if (callbackError.get('error_code') === 'otp_expired') {
@@ -218,14 +274,8 @@
 
         if (error) throw error;
 
-        status.textContent = 'ورود موفقیت‌آمیز بود.';
-
-        // Only allow known, same-site destinations.
-        const requestedNext = new URLSearchParams(location.search).get('next');
-        const destination = requestedNext === 'admin.html' ? './admin.html' : './index.html';
-        setTimeout(() => {
-          location.replace(destination);
-        }, 500);
+        status.textContent = 'ورود با رمز انجام شد؛ در حال بررسی کلید امنیتی...';
+        await showPasskeySetupIfNeeded();
 
       } catch (error) {
         status.textContent = 'خطا: ' + error.message;
