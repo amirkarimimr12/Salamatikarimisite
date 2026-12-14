@@ -266,37 +266,13 @@
         </article>
       </div>
 
-      <div style="max-width:760px;margin:28px auto 0">
-        <form id="leadForm">
-          <div>
-            <label for="name">نام و نام خانوادگی</label>
-            <input id="name" name="name" type="text" autocomplete="name" required placeholder="نام شما">
-          </div>
-          <div>
-            <label for="phone">شماره تماس</label>
-            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="مثلاً ۰۹۱۲۱۲۳۴۵۶۷">
-          </div>
-          <div class="full">
-            <label for="topic">موضوع درخواست</label>
-            <select id="topic" name="topic" required>
-              <option value="">انتخاب موضوع</option>
-              <option>سلامت باروری زنان</option>
-              <option>سلامت باروری مردان</option>
-              <option>هورمون‌ها و تخمدان</option>
-              <option>تغذیه و سبک زندگی</option>
-              <option>آشنایی با IVF و IUI</option>
-              <option>سایر پرسش‌ها</option>
-            </select>
-          </div>
-          <div class="full">
-            <label for="message">توضیحات (اختیاری)</label>
-            <textarea id="message" name="message" placeholder="موضوع یا پرسش خود را بنویسید"></textarea>
-          </div>
-          <div class="full">
-            <button class="btn" type="submit">ارسال درخواست در واتساپ</button>
-            <p class="hint">با زدن این دکمه، پیام شما در واتساپ آماده ارسال می‌شود؛ اطلاعات به‌صورت خودکار در سایت ذخیره نمی‌شود.</p>
-          </div>
-        </form>
+      <div class="contact-item" style="max-width:760px;margin:28px auto 0;text-align:center">
+        <div class="icon" style="margin:0 auto 14px">📝</div>
+        <h3>فرم ثبت درخواست</h3>
+        <p>برای ثبت درخواست، لطفاً از فرم اختصاصی استفاده کنید. پس از ارسال موفق، پیام تأیید نمایش داده می‌شود.</p>
+        <a class="btn" href="contact.html">ورود به فرم ثبت درخواست</a>
+        <p class="hint" style="margin-top:14px">اگر ترجیح می‌دهید، می‌توانید از طریق واتساپ نیز پیام بدهید؛ پیام فقط پس از تأیید شما در واتساپ ارسال می‌شود.</p>
+        <a class="btn light" href="https://wa.me/989034686358" target="_blank" rel="noopener noreferrer">ارتباط از طریق واتساپ</a>
       </div>
     </div>
   </section>
@@ -319,21 +295,8 @@
 <script>
   document.getElementById('year').textContent = new Date().getFullYear();
 
-  const leadForm = document.getElementById('leadForm');
+  // درخواست‌ها از طریق فرم اختصاصی contact.html ثبت می‌شوند.
 
-  if (leadForm) {
-    leadForm.addEventListener('submit', function(e) {
-      e.preventDefault();
-
-      const d = new FormData(this);
-
-      const msg = `سلام، از طریق وب‌سایت سلامتی کریمی پیام می‌دهم.\nنام: ${d.get('name')}\nشماره تماس: ${d.get('phone')}\nموضوع: ${d.get('topic')}\nتوضیحات: ${d.get('message') || 'ندارد'}`;
-
-      const url = 'https://wa.me/989034686358?text=' + encodeURIComponent(msg);
-
-      window.open(url, '_blank', 'noopener,noreferrer');
-    });
-  }
 </script>
 </body>
   </html>
