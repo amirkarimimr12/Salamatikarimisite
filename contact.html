@@ -161,9 +161,11 @@ form.addEventListener('submit', async event => {
   } catch (error) {
     console.error('Contact request rejected:', error?.message || 'unknown error');
     const detail = String(error?.message || '');
-    status.textContent = /بیش از حد مجاز|تعداد درخواست‌ها/.test(detail)
-      ? detail
-      : 'ثبت درخواست انجام نشد. لطفاً اطلاعات را بررسی کنید و کمی بعد دوباره تلاش کنید.';
+    status.textContent = detail === 'rate_limit_exceeded'
+      ? 'برای جلوگیری از ارسال انبوه، تعداد درخواست‌ها از این شماره یا اتصال محدود شده است. لطفاً بعداً دوباره تلاش کنید.'
+      : (/بیش از حد مجاز|تعداد درخواست‌ها/.test(detail)
+        ? detail
+        : 'ثبت درخواست انجام نشد. لطفاً اطلاعات را بررسی کنید و کمی بعد دوباره تلاش کنید.');
   } finally {
     window.turnstileToken = "";
     if (window.turnstile && window.turnstile.reset) window.turnstile.reset();
