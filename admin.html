@@ -1,143 +1,206 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>پنل مدیریت | سلامتی کریمی</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#123b52">
+<title>پنل مدیریت | سلامتی کریمی</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+:root{color-scheme:light;--navy:#123b52;--teal:#168b86;--muted:#60747c;--line:#e1ebe8}
 *{box-sizing:border-box}
-body{margin:0;padding:18px;background:#f0f7f5;color:#19313d;font-family:Vazirmatn,Tahoma,sans-serif}
-main{max-width:850px;margin:25px auto}
-header,.item{background:white;border:1px solid #e0eae7;border-radius:16px;padding:20px;margin-bottom:15px}
-h1{color:#123b52;font-size:23px}
-button,select{font:inherit;padding:9px 13px;border:0;border-radius:9px;margin:5px}
-button{background:#168b86;color:white;cursor:pointer}
-#status{line-height:2}
-.item p{overflow-wrap:anywhere}
-a{color:#168b86}
+body{margin:0;padding:20px;background:linear-gradient(145deg,#f3f8f6,#eaf3f1);color:#19313d;font-family:Vazirmatn,Tahoma,sans-serif}
+main{max-width:980px;margin:24px auto}
+header,.toolbar,.request-card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px #123b5209}
+header{padding:24px;margin-bottom:16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1{margin:0;color:var(--navy);font-size:clamp(21px,4vw,28px)}
+.sub{color:var(--muted);margin:8px 0 0;font-size:14px}
+#status{margin:16px 0 0;padding:10px 13px;background:#f1f7f5;border-radius:11px;line-height:1.9;color:var(--navy)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;border:0;border-radius:10px;padding:10px 15px;cursor:pointer;background:var(--teal);color:white}
+button.secondary{background:#eaf2f0;color:var(--navy)}
+button:disabled{opacity:.55;cursor:wait}
+.toolbar{padding:14px 18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#count{font-size:14px;color:var(--muted)}
+#requests{display:grid;gap:13px}
+.request-card{padding:18px}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px}
+.card-head strong{color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 18px}
+.field{line-height:1.9;overflow-wrap:anywhere}
+.field b{color:#49616a}
+.message{white-space:pre-wrap}
+.status-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px}
+select{font:inherit;border:1px solid #ccdcd8;border-radius:9px;padding:8px;background:white;color:var(--navy)}
+.empty{padding:28px;text-align:center;background:#fff;border:1px dashed #bfd2cc;border-radius:16px;color:var(--muted)}
+footer{text-align:center;padding:20px;color:var(--muted);font-size:13px}
+a{color:var(--teal)}
+@media(max-width:600px){body{padding:12px}.grid{grid-template-columns:1fr}header{padding:18px}.request-card{padding:14px}}
 </style>
 </head>
 <body>
 <main>
 <header>
-<h1>پنل مدیریت سلامتی کریمی</h1>
-<p id="status">در حال بررسی دسترسی...</p>
-<button id="refresh" hidden>به‌روزرسانی</button>
-<button id="logout" hidden>خروج</button>
+ <div class="top">
+  <div><h1>پنل مدیریت سلامتی کریمی</h1><p class="sub">مدیریت امن درخواست‌های مشاوره</p></div>
+  <div class="actions"><button id="refresh" type="button" hidden>به‌روزرسانی</button><button id="logout" class="secondary" type="button" hidden>خروج از حساب</button></div>
+ </div>
+ <p id="status" role="status" aria-live="polite">در حال بررسی ورود و دسترسی مدیر...</p>
 </header>
-<section id="requests"></section>
-<p><a href="index.html">بازگشت به سایت</a></p>
+<section class="toolbar" id="toolbar" hidden><strong>درخواست‌های ثبت‌شده</strong><span id="count"></span></section>
+<section id="requests" aria-live="polite"></section>
+<footer><a href="./index.html">بازگشت به صفحه اصلی</a></footer>
 </main>
-
 <script type="module">
 import { supabase } from './supabase-client.js';
 
-const status = document.getElementById('status');
+const statusEl = document.getElementById('status');
 const list = document.getElementById('requests');
-const refresh = document.getElementById('refresh');
-const logout = document.getElementById('logout');
+const refreshButton = document.getElementById('refresh');
+const logoutButton = document.getElementById('logout');
+const toolbar = document.getElementById('toolbar');
+const count = document.getElementById('count');
 
-const { data: { user } } = await supabase.auth.getUser();
-
-if (!user) {
-  status.textContent = 'ابتدا وارد حساب کاربری شوید.';
-} else {
-  const { data: admin, error } = await supabase
-    .from('admin_users')
-    .select('user_id')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  if (error || !admin) {
-    status.textContent = 'این حساب هنوز دسترسی مدیریت ندارد.';
-  } else {
-    status.textContent = 'خوش آمدید. دسترسی مدیریت تأیید شد.';
-    refresh.hidden = false;
-    logout.hidden = false;
-    await loadRequests();
-  }
+function showStatus(message, isError = false) {
+  statusEl.textContent = message;
+  statusEl.style.color = isError ? '#a33b36' : '#123b52';
+  statusEl.style.background = isError ? '#fff1ef' : '#f1f7f5';
+}
+function addField(card, label, value, extraClass = '') {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'field ' + extraClass;
+  const strong = document.createElement('b');
+  strong.textContent = label + ': ';
+  wrapper.append(strong, document.createTextNode(value || '—'));
+  card.append(wrapper);
+}
+function statusLabel(value) {
+  return ({new:'جدید',in_progress:'در حال پیگیری',closed:'بسته شده'})[value] || value || 'نامشخص';
 }
 
 async function loadRequests() {
-  list.textContent = 'در حال دریافت درخواست‌ها...';
-
-  const { data, error } = await supabase
-    .from('contact_requests')
-    .select('id,full_name,phone,topic,message,status,created_at')
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    list.textContent = 'دریافت درخواست‌ها ناموفق بود.';
-    return;
-  }
-
+  refreshButton.disabled = true;
+  showStatus('در حال دریافت درخواست‌ها...');
   list.replaceChildren();
+  try {
+    const { data, error } = await supabase
+      .from('contact_requests')
+      .select('id,full_name,phone,topic,message,status,created_at')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
 
-  if (!data.length) {
-    list.textContent = 'هنوز درخواستی ثبت نشده است.';
-    return;
-  }
-
-  for (const item of data) {
-    const card = document.createElement('article');
-    card.className = 'item';
-
-    function addLine(label, value) {
-      const p = document.createElement('p');
-      const strong = document.createElement('strong');
-      strong.textContent = label + ': ';
-      p.append(strong, document.createTextNode(value || '—'));
-      card.append(p);
+    count.textContent = data.length + ' درخواست';
+    if (!data.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'هنوز درخواستی ثبت نشده است.';
+      list.append(empty);
+      showStatus('دسترسی مدیریت تأیید شد؛ هنوز درخواستی ثبت نشده است.');
+      return;
     }
 
-    addLine('نام', item.full_name);
-    addLine('شماره تماس', item.phone);
-    addLine('موضوع', item.topic);
-    addLine('توضیحات', item.message);
-    addLine('تاریخ', new Date(item.created_at).toLocaleString('fa-IR'));
+    for (const request of data) {
+      const card = document.createElement('article');
+      card.className = 'request-card';
+      const head = document.createElement('div');
+      head.className = 'card-head';
+      const name = document.createElement('strong');
+      name.textContent = request.full_name || 'درخواست بدون نام';
+      const date = document.createElement('span');
+      date.className = 'sub';
+      date.textContent = request.created_at ? new Date(request.created_at).toLocaleString('fa-IR') : '—';
+      head.append(name, date);
+      card.append(head);
 
-    const select = document.createElement('select');
+      const fields = document.createElement('div');
+      fields.className = 'grid';
+      addField(fields, 'شماره تماس', request.phone);
+      addField(fields, 'موضوع', request.topic);
+      addField(fields, 'توضیحات', request.message, 'message');
+      card.append(fields);
 
-    const options = [
-      ['new', 'جدید'],
-      ['in_progress', 'در حال پیگیری'],
-      ['closed', 'بسته شده']
-    ];
-
-    for (const [value, label] of options) {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = label;
-      option.selected = item.status === value;
-      select.append(option);
-    }
-
-    select.addEventListener('change', async () => {
-      const { error } = await supabase
-        .from('contact_requests')
-        .update({ status: select.value })
-        .eq('id', item.id);
-
-      if (error) {
-        status.textContent = 'ذخیره وضعیت انجام نشد.';
-      } else {
-        status.textContent = 'وضعیت درخواست ذخیره شد.';
+      const row = document.createElement('div');
+      row.className = 'status-row';
+      const label = document.createElement('label');
+      label.textContent = 'وضعیت پیگیری: ';
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', 'وضعیت درخواست ' + (request.full_name || ''));
+      const options = [['new','جدید'],['in_progress','در حال پیگیری'],['closed','بسته شده']];
+      for (const [value,text] of options) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = text;
+        option.selected = (request.status || 'new') === value;
+        select.append(option);
       }
-    });
-
-    card.append('وضعیت درخواست: ', select);
-    list.append(card);
+      select.addEventListener('change', async () => {
+        select.disabled = true;
+        const { error: updateError } = await supabase
+          .from('contact_requests')
+          .update({ status: select.value })
+          .eq('id', request.id);
+        select.disabled = false;
+        if (updateError) {
+          showStatus('ذخیره وضعیت انجام نشد. مجوزهای دسترسی را بررسی کنید.', true);
+          select.value = request.status || 'new';
+        } else {
+          request.status = select.value;
+          showStatus('وضعیت درخواست «' + statusLabel(select.value) + '» ذخیره شد.');
+        }
+      });
+      label.append(select);
+      row.append(label);
+      card.append(row);
+      list.append(card);
+    }
+    showStatus('ورود و دسترسی مدیریت تأیید شد. درخواست‌ها به‌روز هستند.');
+  } catch (error) {
+    console.error(error);
+    showStatus('دریافت درخواست‌ها انجام نشد. اتصال یا مجوز دسترسی را بررسی کنید.', true);
+  } finally {
+    refreshButton.disabled = false;
   }
 }
 
-refresh.addEventListener('click', loadRequests);
+async function init() {
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!user) {
+      const returnTo = encodeURIComponent('admin.html');
+      location.replace('./auth.html?next=' + returnTo);
+      return;
+    }
+    const { data: admin, error: adminError } = await supabase
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (adminError) throw adminError;
+    if (!admin) {
+      showStatus('این حساب دسترسی مدیریت ندارد. با حساب مدیر وارد شوید.', true);
+      logoutButton.hidden = false;
+      return;
+    }
+    refreshButton.hidden = false;
+    logoutButton.hidden = false;
+    toolbar.hidden = false;
+    await loadRequests();
+  } catch (error) {
+    console.error(error);
+    showStatus('بررسی دسترسی انجام نشد. لطفاً دوباره وارد شوید.', true);
+  }
+}
 
-logout.addEventListener('click', async () => {
+refreshButton.addEventListener('click', loadRequests);
+logoutButton.addEventListener('click', async () => {
+  logoutButton.disabled = true;
   await supabase.auth.signOut();
-  location.href = './auth.html';
+  location.replace('./auth.html?next=admin.html');
 });
+init();
 </script>
 </body>
 </html>
