@@ -63,6 +63,16 @@ const logoutButton = document.getElementById('logout');
 const toolbar = document.getElementById('toolbar');
 const count = document.getElementById('count');
 
+async function recordSecurityEvent(eventType, extra = {}) {
+  try {
+    await supabase.functions.invoke('admin-security-event', {
+      body: { event_type: eventType, ...extra }
+    });
+  } catch (error) {
+    console.warn('Security event could not be recorded:', error?.message || error);
+  }
+}
+
 function showStatus(message, isError = false) {
   statusEl.textContent = message;
   statusEl.style.color = isError ? '#a33b36' : '#123b52';
@@ -147,6 +157,7 @@ async function loadRequests() {
           select.value = request.status || 'new';
         } else {
           request.status = select.value;
+          await recordSecurityEvent('admin_status_updated', { status: select.value });
           showStatus('وضعیت درخواست «' + statusLabel(select.value) + '» ذخیره شد.');
         }
       });
@@ -166,9 +177,11 @@ async function loadRequests() {
 
 async function init() {
   try {
+    await recordSecurityEvent('admin_page_requested');
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError) throw authError;
     if (!user) {
+      await recordSecurityEvent('admin_auth_required');
       const returnTo = encodeURIComponent('admin.html');
       location.replace('./auth.html?next=' + returnTo);
       return;
@@ -180,6 +193,7 @@ async function init() {
       .maybeSingle();
     if (adminError) throw adminError;
     if (!admin) {
+      await recordSecurityEvent('admin_access_denied');
       location.replace('./index.html');
       return;
     }
@@ -187,12 +201,14 @@ async function init() {
     // Require at least one registered device passkey before showing admin data.
     const { data: passkeys, error: passkeyError } = await supabase.auth.passkey.list();
     if (passkeyError || !passkeys || passkeys.length === 0) {
+      await recordSecurityEvent('admin_passkey_missing');
       await supabase.auth.signOut();
       location.replace('./auth.html?next=admin.html');
       return;
     }
 
     document.documentElement.classList.add('admin-authorized');
+    await recordSecurityEvent('admin_access_granted');
     refreshButton.hidden = false;
     logoutButton.hidden = false;
     toolbar.hidden = false;
@@ -213,6 +229,7 @@ async function init() {
 refreshButton.addEventListener('click', loadRequests);
 logoutButton.addEventListener('click', async () => {
   logoutButton.disabled = true;
+  await recordSecurityEvent('admin_logout');
   await supabase.auth.signOut();
   location.replace('./auth.html?next=admin.html');
 });
@@ -222,6 +239,7 @@ let idleTimer;
 function resetIdleTimer() {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(async () => {
+    await recordSecurityEvent('admin_session_timeout');
     await supabase.auth.signOut();
     location.replace('./auth.html?next=admin.html');
   }, 15 * 60 * 1000);
