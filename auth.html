@@ -179,7 +179,9 @@
         status.textContent = 'کلید امنیتی این دستگاه با موفقیت ثبت شد. انتقال به پنل مدیریت...';
         setTimeout(goToAdmin, 900);
       } catch (error) {
-        status.textContent = 'ثبت انجام نشد. مطمئن شو با حساب تأییدشده وارد شده‌ای و Passkey در Supabase فعال است.';
+        console.error('Passkey registration failed:', error);
+        const detail = error?.message || error?.code || String(error);
+        status.textContent = 'ثبت کلید امنیتی ناموفق بود: ' + detail;
         passkeyRegisterButton.disabled = false;
       }
     });
