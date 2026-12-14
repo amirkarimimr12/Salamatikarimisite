@@ -220,9 +220,12 @@
 
         status.textContent = 'ورود موفقیت‌آمیز بود.';
 
+        // Only allow known, same-site destinations.
+        const requestedNext = new URLSearchParams(location.search).get('next');
+        const destination = requestedNext === 'admin.html' ? './admin.html' : './index.html';
         setTimeout(() => {
-          location.href = './index.html';
-        }, 1000);
+          location.replace(destination);
+        }, 500);
 
       } catch (error) {
         status.textContent = 'خطا: ' + error.message;
