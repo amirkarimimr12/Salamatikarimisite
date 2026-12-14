@@ -184,6 +184,15 @@ async function init() {
       logoutButton.hidden = false;
       return;
     }
+
+    // Require at least one registered device passkey before showing admin data.
+    const { data: passkeys, error: passkeyError } = await supabase.auth.passkey.list();
+    if (passkeyError || !passkeys || passkeys.length === 0) {
+      await supabase.auth.signOut();
+      location.replace('./auth.html?next=admin.html');
+      return;
+    }
+
     refreshButton.hidden = false;
     logoutButton.hidden = false;
     toolbar.hidden = false;
@@ -200,6 +209,20 @@ logoutButton.addEventListener('click', async () => {
   await supabase.auth.signOut();
   location.replace('./auth.html?next=admin.html');
 });
+
+// End the admin session after 15 minutes without interaction.
+let idleTimer;
+function resetIdleTimer() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(async () => {
+    await supabase.auth.signOut();
+    location.replace('./auth.html?next=admin.html');
+  }, 15 * 60 * 1000);
+}
+['pointerdown','keydown','touchstart','scroll'].forEach(eventName =>
+  document.addEventListener(eventName, resetIdleTimer, { passive: true })
+);
+resetIdleTimer();
 init();
 </script>
 </body>
