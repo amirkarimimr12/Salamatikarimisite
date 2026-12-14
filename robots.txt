@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /admin.html
-Disallow: /auth.html
 
 Sitemap: https://salamatikarimi.ir/sitemap.xml
