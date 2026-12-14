@@ -1,5 +1,5 @@
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.105.0';
 
 export const supabase = createClient(
   'https://xfujufgkybbsutnvakpl.supabase.co',
@@ -8,7 +8,8 @@ export const supabase = createClient(
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: true
+      detectSessionInUrl: true,
+      experimental: { passkey: true }
     }
   }
 );
