@@ -107,6 +107,8 @@
           ساخت حساب کاربری
         </button>
 
+        <button type="button" id="resend" class="secondary">ارسال دوباره لینک تأیید</button>
+
         <button type="submit" class="secondary">
           ورود به حساب
         </button>
@@ -124,6 +126,7 @@
     const form = document.getElementById('auth-form');
     const status = document.getElementById('status');
     const signupButton = document.getElementById('signup');
+    const resendButton = document.getElementById('resend');
 
     const callbackError = new URLSearchParams(location.hash.slice(1));
     if (callbackError.get('error_code') === 'otp_expired') {
@@ -173,6 +176,29 @@
         status.textContent = 'خطا: ' + error.message;
       } finally {
         signupButton.disabled = false;
+      }
+    });
+
+    resendButton.addEventListener('click', async () => {
+      const email = document.getElementById('email').value.trim();
+      if (!email) {
+        status.textContent = 'ابتدا ایمیل خود را وارد کنید.';
+        return;
+      }
+      resendButton.disabled = true;
+      status.textContent = 'در حال ارسال لینک تأیید تازه...';
+      try {
+        const { error } = await supabase.auth.resend({
+          type: 'signup',
+          email,
+          options: { emailRedirectTo: 'https://salamatikarimi.ir/auth.html' }
+        });
+        if (error) throw error;
+        status.textContent = 'اگر حساب نیازمند تأیید باشد، لینک تازه به ایمیل شما ارسال می‌شود. پوشه هرزنامه را هم بررسی کنید.';
+      } catch (error) {
+        status.textContent = 'خطا در ارسال لینک: ' + error.message;
+      } finally {
+        resendButton.disabled = false;
       }
     });
 
