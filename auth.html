@@ -135,6 +135,16 @@
     const passkeyLoginButton = document.getElementById('passkey-login');
     const passkeyRegisterButton = document.getElementById('passkey-register');
 
+    async function recordSecurityEvent(eventType) {
+      try {
+        await supabase.functions.invoke('admin-security-event', {
+          body: { event_type: eventType }
+        });
+      } catch (error) {
+        console.warn('Security event could not be recorded:', error?.message || error);
+      }
+    }
+
     function goToAdmin() {
       const requestedNext = new URLSearchParams(location.search).get('next');
       location.replace(requestedNext === 'admin.html' ? './admin.html' : './index.html');
@@ -166,6 +176,7 @@
         status.textContent = 'ورود امن موفق بود؛ در حال انتقال...';
         goToAdmin();
       } catch (error) {
+        await recordSecurityEvent('login_failed_client_reported');
         console.error('Passkey sign-in failed:', error);
         if (error?.name === 'NotAllowedError') {
           status.textContent = 'درخواست ورود با کلید امنیتی لغو شد یا زمان آن تمام شد. اگر هنوز کلیدی ثبت نکرده‌ای، ابتدا با رمز وارد شو و کلید را ثبت کن؛ در غیر این صورت Chrome را باز کن و دوباره تلاش کن.';
@@ -295,6 +306,7 @@
         await showPasskeySetupIfNeeded();
 
       } catch (error) {
+        await recordSecurityEvent('login_failed_client_reported');
         status.textContent = 'خطا: ' + error.message;
       }
     });
